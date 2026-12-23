@@ -2,7 +2,7 @@
 # Phase 2: Guided generation and ranking using models saved from phase 1.
 # Expects the following files in working directory:
 # - fungal_sequences.csv            (training sequences; used to reconstruct vocab & medians)
-# - experimental_peptides.csv       (rows guiding generation)
+# - cellulase_positive_Phase2.xlsx  (anchor rows guiding generation)
 # - encoder_7k.h5
 # - decoder_7k.h5
 # - predictor_7k.h5
@@ -39,14 +39,23 @@ from tensorflow.keras import utils as kutils
 from tensorflow.keras import backend as K
 
 # ---------- Configuration ----------
-TRAINING_CSV = "Fungal_sequences.csv"
-EXP_CSV = "experimental_peptides.csv"
+# Data files. Defaults are the names as deposited on Zenodo (see README). They
+# were previously hard-coded to this project's internal working names
+# ("Fungal_sequences.csv", "experimental_peptides.csv"), which do not exist in
+# the Zenodo record -- so a fresh clone could not run. Override with the
+# environment variables if your local copies are named differently.
+TRAINING_CSV = os.environ.get("CELLULASE_TRAINING_CSV", "cellulase_positive_Phase1.csv")
+EXP_CSV = os.environ.get("CELLULASE_ANCHORS", "cellulase_positive_Phase2.xlsx")
 
-ENCODER_PTH = "encoder_7k.h5"
-DECODER_PTH = "decoder_7k.h5"
-PREDICTOR_PTH = "predictor_7k.h5"
-CVAE_PTH = "cvae_7k.h5"       # optional; not strictly required for generation (decoder is enough)
-SCALER_PTH = "meta_scaler_7k.pkl"
+# Model artefacts. Default to the working directory, as the README instructs;
+# set MODEL_DIR to keep them elsewhere.
+MODEL_DIR = os.environ.get("CELLULASE_MODEL_DIR", ".")
+
+ENCODER_PTH = os.path.join(MODEL_DIR, "encoder_7k.h5")
+DECODER_PTH = os.path.join(MODEL_DIR, "decoder_7k.h5")
+PREDICTOR_PTH = os.path.join(MODEL_DIR, "predictor_7k.h5")
+CVAE_PTH = os.path.join(MODEL_DIR, "cvae_7k.h5")   # optional; the decoder alone suffices to generate
+SCALER_PTH = os.path.join(MODEL_DIR, "meta_scaler_7k.pkl")
 
 MAX_LEN_DEFAULT = 500
 STABILITY_THRESHOLD = 40.0
@@ -246,8 +255,14 @@ logger.info("Models and scaler loaded.")
 
 # ---------- Load experimental CSV and preprocess metadata fields ----------
 if not os.path.exists(EXP_CSV):
-    raise FileNotFoundError(f"Experimental CSV not found: {EXP_CSV}")
-exp_df = pd.read_csv(EXP_CSV)
+    raise FileNotFoundError(f"Anchor file not found: {EXP_CSV}")
+# The anchors are deposited as .xlsx on Zenodo but were previously read with
+# pd.read_csv unconditionally, which fails on a workbook. Dispatch on extension
+# so either format works.
+if os.path.splitext(EXP_CSV)[1].lower() in (".xlsx", ".xls"):
+    exp_df = pd.read_excel(EXP_CSV)
+else:
+    exp_df = pd.read_csv(EXP_CSV)
 exp_df = exp_df.loc[:, ~exp_df.columns.str.contains('^Unnamed')]
 exp_df = exp_df.dropna(subset=['seq'])
 

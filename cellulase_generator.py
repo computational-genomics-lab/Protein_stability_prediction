@@ -1,4 +1,5 @@
 import numpy as np
+import os
 import pandas as pd
 import ast # For safely evaluating string representations of lists/tuples
 from sklearn.model_selection import train_test_split
@@ -115,7 +116,10 @@ def sampling(args):
 ### Data Loading and Preprocessing ###
 
 print("1. Loading data...")
-df = pd.read_csv('Fungal_sequences.csv')
+# Zenodo name (README). Was hard-coded to the internal name
+# "Fungal_sequences.csv", which is not in the Zenodo record.
+TRAINING_CSV = os.environ.get("CELLULASE_TRAINING_CSV", "cellulase_positive_Phase1.csv")
+df = pd.read_csv(TRAINING_CSV)
 print(f"Initial rows: {len(df)}")
 
 # --- Initial Sequence Cleaning ---

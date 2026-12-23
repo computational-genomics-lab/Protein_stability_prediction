@@ -1,4 +1,12 @@
+"""Median physicochemical metadata across the training corpus.
+
+Renamed from statistics.py, which shadowed the Python standard-library
+`statistics` module: with the old name on sys.path, any import of the
+stdlib module -- including indirect imports from scipy and sklearn --
+resolved to this file instead and raised AttributeError.
+"""
 import numpy as np
+import os
 import pandas as pd
 import ast # For safely evaluating string representations of lists/tuples
 
@@ -6,7 +14,10 @@ import ast # For safely evaluating string representations of lists/tuples
 ### Data Loading and Preprocessing ###
 
 print("1. Loading data...")
-df = pd.read_csv('Fungal_analysis.csv')
+# Zenodo name (README). Was hard-coded to "Fungal_analysis.csv", which is not
+# in the Zenodo record.
+CORPUS = os.environ.get("CELLULASE_TRAINING_CSV", "cellulase_positive_Phase1.csv")
+df = pd.read_csv(CORPUS)
 print(f"Initial rows: {len(df)}")
 
 # --- Initial Sequence Cleaning ---
